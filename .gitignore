@@ -1,0 +1,4 @@
+crop_yield.csv
+__pycache__/
+*.pyc
+.ipynb_checkpoints/

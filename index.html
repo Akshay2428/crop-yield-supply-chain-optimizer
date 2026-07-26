@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Crop Yield Predictor</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 500px; margin: 40px auto; }
+    label { display: block; margin-top: 12px; font-weight: bold; }
+    input, select { width: 100%; padding: 6px; margin-top: 4px; }
+    button { margin-top: 20px; padding: 10px 20px; font-size: 16px; cursor: pointer; }
+    #result { margin-top: 25px; font-size: 18px; padding: 10px; background: #f0f0f0; }
+    .hint { font-size: 12px; color: #666; }
+  </style>
+</head>
+<body>
+  <h2>Crop Yield Predictor</h2>
+
+  <label>Region</label>
+  <select id="region"></select>
+
+  <label>Soil Type</label>
+  <select id="soil_type"></select>
+
+  <label>Crop</label>
+  <select id="crop"></select>
+
+  <label>Weather Condition</label>
+  <select id="weather_condition"></select>
+
+  <label>Rainfall (mm)</label>
+  <input type="number" id="rainfall_mm" value="800">
+  <div class="hint" id="rainfall_hint"></div>
+
+  <label>Temperature (C)</label>
+  <input type="number" id="temperature_celsius" value="25">
+  <div class="hint" id="temp_hint"></div>
+
+  <label>Days to Harvest</label>
+  <input type="number" id="days_to_harvest" value="100">
+  <div class="hint" id="days_hint"></div>
+
+  <label>Fertilizer Used</label>
+  <select id="fertilizer_used">
+    <option value="1">Yes</option>
+    <option value="0">No</option>
+  </select>
+
+  <label>Irrigation Used</label>
+  <select id="irrigation_used">
+    <option value="1">Yes</option>
+    <option value="0">No</option>
+  </select>
+
+  <button onclick="predictYield()">Predict Yield</button>
+  <div id="result"></div>
+
+  <script>
+    async function loadOptions() {
+      const res = await fetch("http://127.0.0.1:5000/options");
+      const data = await res.json();
+      fillSelect("region", data.regions);
+      fillSelect("soil_type", data.soil_types);
+      fillSelect("crop", data.crops);
+      fillSelect("weather_condition", data.weather_conditions);
+
+      setRange("rainfall_mm", data.rainfall_mm_range, "rainfall_hint");
+      setRange("temperature_celsius", data.temperature_range, "temp_hint");
+      setRange("days_to_harvest", data.days_to_harvest_range, "days_hint");
+    }
+
+    function fillSelect(id, options) {
+      const select = document.getElementById(id);
+      options.forEach(opt => {
+        const option = document.createElement("option");
+        option.value = opt;
+        option.textContent = opt;
+        select.appendChild(option);
+      });
+    }
+
+    function setRange(id, range, hintId) {
+      const el = document.getElementById(id);
+      el.min = range[0];
+      el.max = range[1];
+      document.getElementById(hintId).textContent = `Valid range: ${range[0]} to ${range[1]}`;
+    }
+
+    async function predictYield() {
+      const payload = {
+        region: document.getElementById("region").value,
+        soil_type: document.getElementById("soil_type").value,
+        crop: document.getElementById("crop").value,
+        weather_condition: document.getElementById("weather_condition").value,
+        rainfall_mm: document.getElementById("rainfall_mm").value,
+        temperature_celsius: document.getElementById("temperature_celsius").value,
+        days_to_harvest: document.getElementById("days_to_harvest").value,
+        fertilizer_used: document.getElementById("fertilizer_used").value,
+        irrigation_used: document.getElementById("irrigation_used").value
+      };
+
+      const res = await fetch("http://127.0.0.1:5000/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+
+      document.getElementById("result").innerHTML = data.error
+        ? `Error: ${data.error}`
+        : `<b>Predicted Yield:</b> ${data.predicted_yield_tons_per_hectare} tons/hectare`;
+    }
+
+    window.onload = loadOptions;
+  </script>
+</body>
+</html>
